@@ -2,6 +2,7 @@
 /* eslint-disable no-console */
 const fs = require('node:fs');
 const path = require('node:path');
+const {execFileSync} = require('node:child_process');
 
 const projectRoot = path.resolve(__dirname, '..');
 const workflowsRoot = path.join(projectRoot, 'docs', 'workflows');
@@ -242,6 +243,35 @@ function parseGitSubmodules() {
   return submodules;
 }
 
+function getDefaultBranch(repoDir) {
+  if (!fs.existsSync(repoDir)) {
+    return 'main';
+  }
+  const run = (args) => {
+    try {
+      return execFileSync('git', ['-C', repoDir, ...args], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      }).trim();
+    } catch {
+      return '';
+    }
+  };
+  const originHead = run([
+    'symbolic-ref',
+    '--short',
+    'refs/remotes/origin/HEAD',
+  ]);
+  if (originHead) {
+    return originHead.replace(/^origin\//, '') || 'main';
+  }
+  const head = run(['rev-parse', '--abbrev-ref', 'HEAD']);
+  if (head && head !== 'HEAD') {
+    return head;
+  }
+  return 'main';
+}
+
 function generate() {
   if (!fs.existsSync(workflowsRoot)) {
     return;
@@ -303,6 +333,11 @@ function generate() {
       );
     }
 
+    const githubUrl = submodules
+      .get(`docs/workflows/${id}`)
+      ?.replace(/\.git$/, '');
+    const defaultBranch = githubUrl ? getDefaultBranch(workflowDir) : 'main';
+
     // Collect README.md files of every script under script/<scriptId>/.
     const scriptRoot = path.join(workflowDir, 'script');
     const generatedScriptDocDir = path.join(generatedRoot, id);
@@ -332,6 +367,20 @@ function generate() {
         // Standalone doc page so the script README shows as a sidebar item
         // nested under the workflow.
         fs.mkdirSync(generatedScriptDocDir, {recursive: true});
+        const scriptGithubUrl = githubUrl
+          ? `${githubUrl}/tree/${defaultBranch}/script/${scriptId}`
+          : undefined;
+        const scriptImports = [
+          `import ScriptReadme from '@site/src/generated-scripts/${id}/${scriptId}.mdx';`,
+        ];
+        if (scriptGithubUrl) {
+          scriptImports.push(
+            `import GithubLink from '@site/src/components/GithubLink';`,
+          );
+        }
+        const scriptGithubLink = scriptGithubUrl
+          ? `\n<GithubLink url={${JSON.stringify(scriptGithubUrl)}} />\n`
+          : '';
         const scriptDoc = `---
 title: "${escapeYamlValue(scriptTitle)}"
 sidebar_label: "${escapeYamlValue(scriptLabel)}"
@@ -339,8 +388,8 @@ hide_title: true
 slug: /workflows/${id}/script/${scriptId}
 ---
 
-import ScriptReadme from '@site/src/generated-scripts/${id}/${scriptId}.mdx';
-
+${scriptImports.join('\n')}
+${scriptGithubLink}
 <ScriptReadme />
 `;
         fs.writeFileSync(
@@ -353,9 +402,6 @@ import ScriptReadme from '@site/src/generated-scripts/${id}/${scriptId}.mdx';
 
     imports.push(`import WorkflowDoc from '@site/src/components/WorkflowDoc';`);
 
-    const githubUrl = submodules
-      .get(`docs/workflows/${id}`)
-      ?.replace(/\.git$/, '');
     const usage = `<WorkflowDoc en={ReadmeEn}${
       zhExists ? ' zh={ReadmeZh}' : ''
     }${githubUrl ? ` githubUrl={${JSON.stringify(githubUrl)}}` : ''} />`;
