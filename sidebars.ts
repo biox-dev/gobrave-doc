@@ -69,7 +69,7 @@ function getWorkflowDocItems() {
           id: `workflows-gen/${id}`,
         },
         collapsible: true,
-        collapsed: false,
+        collapsed: true,
         items: scriptItems,
       };
     });
