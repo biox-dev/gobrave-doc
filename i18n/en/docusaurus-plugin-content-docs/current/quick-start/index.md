@@ -53,5 +53,5 @@ docker run -d -p 8082:8082 --name gobrave gobrave:latest
 
 ## Next Steps
 
-- Go to [Scripts](/en/scripts) to explore reusable analysis scripts.
-- Go to [Workflows](/en/workflows) to learn about DAG-based analysis workflows.
+- Go to [Scripts](../scripts/index.md) to explore reusable analysis scripts.
+- Go to [Workflows](../workflows/index.md) to learn about DAG-based analysis workflows.

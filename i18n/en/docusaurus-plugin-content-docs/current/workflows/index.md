@@ -29,5 +29,5 @@ workflows/
 
 This page is a documentation placeholder. Workflow standards, orchestration details, and examples will be added later.
 
-- [Back to Quick Start](/en/)
-- [Go to Scripts](/en/scripts)
+- [Back to Quick Start](../quick-start/index.md)
+- [Go to Scripts](../scripts/index.md)

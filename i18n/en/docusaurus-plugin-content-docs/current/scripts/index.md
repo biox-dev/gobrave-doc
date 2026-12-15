@@ -30,5 +30,5 @@ scripts/
 
 This page is a documentation placeholder. Script standards, publishing process, and examples will be added later.
 
-- [Back to Quick Start](/en/)
-- [Go to Workflows](/en/workflows)
+- [Back to Quick Start](../quick-start/index.md)
+- [Go to Workflows](../workflows/index.md)
