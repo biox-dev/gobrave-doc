@@ -1,6 +1,6 @@
 import React from 'react';
-import {LanguageProvider} from '@site/src/context/LanguageContext';
 
+// Locale handling is provided by Docusaurus i18n (see docusaurus.config.ts).
 export default function Root({children}: {children: React.ReactNode}) {
-  return <LanguageProvider>{children}</LanguageProvider>;
+  return <>{children}</>;
 }

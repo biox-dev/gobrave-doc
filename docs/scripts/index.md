@@ -1,34 +1,34 @@
 ---
-title: 脚本仓库
+title: Scripts
 slug: /scripts
 sidebar_position: 1
 ---
 
-# 脚本仓库
+# Scripts
 
-脚本仓库用于沉淀可在 gobrave 中直接调用的分析脚本与容器镜像配置，便于复用和协作维护。
+The Scripts repository collects reusable analysis scripts and container image configurations that can be invoked directly in gobrave.
 
-## 内容范围
+## Scope
 
-- 脚本源码与依赖说明
-- 容器镜像与环境变量约定
-- 输入输出参数定义
-- 使用示例与注意事项
+- Script source code and dependency notes
+- Container image and environment variable conventions
+- Input/output parameter definitions
+- Usage examples and caveats
 
-## 目录约定
+## Directory Convention
 
 ```text
 scripts/
-  <脚本分类>/
-    <脚本名称>/
-      README.md      # 脚本说明、参数与示例
-      Dockerfile     # 可选：自定义运行环境
-      ...            # 脚本源码及资源文件
+  <category>/
+    <script-name>/
+      README.md      # Description, parameters, and examples
+      Dockerfile     # Optional: custom runtime environment
+      ...            # Script source and assets
 ```
 
-## 待补充
+## Coming Soon
 
-本页为文档框架占位，后续将补充脚本规范、发布流程与示例文档。
+This page is a documentation placeholder. Script standards, publishing process, and examples will be added later.
 
-- [返回快速开始](/) 
-- [前往流程仓库](/workflows)
+- [Back to Quick Start](/)
+- [Go to Workflows](/workflows)

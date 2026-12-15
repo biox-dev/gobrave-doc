@@ -27,6 +27,23 @@ const config: Config = {
 
   onBrokenLinks: 'throw',
 
+  // English is the default locale (README.md in workflow/script repos);
+  // Chinese (README.zh.md) lives under i18n/zh-Hans/.
+  i18n: {
+    defaultLocale: 'en',
+    locales: ['en', 'zh-Hans'],
+    localeConfigs: {
+      en: {
+        label: 'English',
+        htmlLang: 'en',
+      },
+      'zh-Hans': {
+        label: '简体中文',
+        htmlLang: 'zh-Hans',
+      },
+    },
+  },
+
   presets: [
     [
       'classic',
@@ -66,22 +83,22 @@ const config: Config = {
           type: 'docSidebar',
           sidebarId: 'quickStartSidebar',
           position: 'left',
-          label: '快速开始',
+          label: 'Quick Start',
         },
-         {
+        {
           type: 'docSidebar',
           sidebarId: 'workflowsSidebar',
           position: 'left',
-          label: '流程仓库',
-        },{
+          label: 'Workflows',
+        },
+        {
           type: 'docSidebar',
           sidebarId: 'scriptsSidebar',
           position: 'left',
-          label: '脚本仓库',
+          label: 'Scripts',
         },
-       
         {
-          type: 'custom-languageToggle',
+          type: 'localeDropdown',
           position: 'right',
         },
       ],
