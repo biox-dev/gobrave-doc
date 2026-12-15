@@ -373,6 +373,7 @@ function generate() {
     // Collect README.md files of every script under script/<scriptId>/.
     const scriptRoot = path.join(workflowDir, 'script');
     const generatedScriptDocDir = path.join(generatedRoot, id);
+    const availableScriptIds = new Set();
     fs.rmSync(generatedScriptDocDir, {recursive: true, force: true});
     if (fs.existsSync(scriptRoot)) {
       const scriptIds = fs
@@ -383,6 +384,7 @@ function generate() {
           fs.existsSync(path.join(scriptRoot, scriptId, 'README.md')),
         )
         .sort();
+      scriptIds.forEach((scriptId) => availableScriptIds.add(scriptId));
       scriptIds.forEach((scriptId) => {
         const readmePath = path.join(scriptRoot, scriptId, 'README.md');
         const readmeContent = fs.readFileSync(readmePath, 'utf8');
@@ -438,6 +440,12 @@ ${scriptGithubLink}
     if (hasDagDefinition) {
       dagProps.push('dag={dagDefinition}');
       const scriptMeta = getWorkflowScriptMeta(workflowDir);
+      for (const scriptId of availableScriptIds) {
+        if (!scriptMeta[scriptId]) {
+          scriptMeta[scriptId] = {};
+        }
+        scriptMeta[scriptId].href = `/workflows/${id}/script/${scriptId}`;
+      }
       if (Object.keys(scriptMeta).length > 0) {
         dagProps.push(`scripts={${JSON.stringify(scriptMeta)}}`);
       }

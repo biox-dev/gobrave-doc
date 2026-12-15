@@ -1,5 +1,6 @@
 import React, {Fragment, memo, useMemo} from 'react';
 import BrowserOnly from '@docusaurus/BrowserOnly';
+import Link from '@docusaurus/Link';
 import {
   Background,
   Controls,
@@ -62,6 +63,8 @@ export interface WorkflowDagDefinition {
 export interface WorkflowScriptMeta {
   name?: string;
   script_type?: string;
+  /** Internal docs page for the script, e.g. /workflows/<id>/script/<scriptId> */
+  href?: string;
 }
 
 interface WorkflowDagProps {
@@ -268,6 +271,10 @@ function buildFlowGraph(
       ...(outgoingHandles.get(id) || []),
     ]);
 
+    const link = node.script_id
+      ? scripts?.[String(node.script_id)]?.href
+      : undefined;
+
     const position = {
       x:
         typeof node.position?.x === 'number'
@@ -292,6 +299,7 @@ function buildFlowGraph(
         color,
         inputs,
         outputs,
+        link,
       },
     };
   });
@@ -324,8 +332,9 @@ const WorkflowDagNode = memo(({data}: any) => {
   const portTop = (index: number) => PORT_BASE_TOP + index * PORT_ROW_HEIGHT;
   const subTextColor = 'var(--ifm-color-emphasis-600)';
 
-  return (
+  const card = (
     <div
+      className={`workflow-dag-node-card${data.link ? ' is-clickable' : ''}`}
       style={{
         background: 'var(--ifm-card-background-color)',
         color: 'var(--ifm-font-color-base)',
@@ -533,6 +542,27 @@ const WorkflowDagNode = memo(({data}: any) => {
         })}
       </div>
     </div>
+  );
+
+  if (!data.link) {
+    return card;
+  }
+
+  return (
+    <Link
+      to={data.link}
+      className="workflow-dag-node-link nodrag"
+      title={`${data.label} - 查看脚本详情`}
+      style={{
+        display: 'block',
+        color: 'inherit',
+        textDecoration: 'none',
+        cursor: 'pointer',
+        pointerEvents: 'auto',
+      }}
+    >
+      {card}
+    </Link>
   );
 });
 
