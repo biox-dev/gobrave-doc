@@ -53,10 +53,13 @@ const config: Config = {
       respectPrefersColorScheme: true,
     },
     navbar: {
-      title: 'gobrave',
+      // logo.svg 已包含 gobrave 字样，这里留空避免文字重复展示
+      title: '',
       logo: {
         alt: 'gobrave',
         src: 'img/logo.svg',
+        width: 128,
+        height: 32,
       },
       items: [
         {

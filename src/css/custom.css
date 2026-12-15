@@ -29,6 +29,38 @@
   --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
 }
 
+/* Navbar brand: logo already includes the wordmark, hide the duplicate title */
+.navbar__brand {
+  gap: 0;
+}
+
+.navbar__logo {
+  height: 2rem;
+  margin-right: 0;
+}
+
+.navbar__logo img {
+  display: block;
+  height: 100%;
+  width: auto;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.navbar__brand:hover .navbar__logo img {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+
+.navbar__title {
+  display: none;
+}
+
+@media (max-width: 996px) {
+  .navbar__logo {
+    height: 1.75rem;
+  }
+}
+
 .workflow-github-link {
   display: flex;
   align-items: center;
