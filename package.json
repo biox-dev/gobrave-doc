@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "docusaurus": "docusaurus",
+    "add:workflow": "bash scripts/add-workflow-submodule.sh",
     "generate:workflows": "node scripts/generate-workflow-docs.js",
     "prestart": "node scripts/generate-workflow-docs.js",
     "prebuild": "node scripts/generate-workflow-docs.js",
