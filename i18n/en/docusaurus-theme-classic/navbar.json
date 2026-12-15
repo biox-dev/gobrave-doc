@@ -1,0 +1,22 @@
+{
+  "title": {
+    "message": "gobrave",
+    "description": "The title in the navbar"
+  },
+  "logo.alt": {
+    "message": "gobrave",
+    "description": "The alt text of navbar logo"
+  },
+  "item.label.快速开始": {
+    "message": "Quick Start",
+    "description": "Navbar item with label 快速开始"
+  },
+  "item.label.脚本仓库": {
+    "message": "Scripts",
+    "description": "Navbar item with label 脚本仓库"
+  },
+  "item.label.流程仓库": {
+    "message": "Workflows",
+    "description": "Navbar item with label 流程仓库"
+  }
+}
