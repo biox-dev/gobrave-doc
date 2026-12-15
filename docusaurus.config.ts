@@ -28,18 +28,18 @@ const config: Config = {
   onBrokenLinks: 'throw',
 
   // English is the default locale (README.md in workflow/script repos);
-  // Chinese (README.zh.md) lives under i18n/zh-Hans/.
+  // Chinese (README.zh.md) lives under i18n/zh-cn/.
   i18n: {
     defaultLocale: 'en',
-    locales: ['en', 'zh-Hans'],
+    locales: ['en', 'zh-cn'],
     localeConfigs: {
       en: {
         label: 'English',
         htmlLang: 'en',
       },
-      'zh-Hans': {
+      'zh-cn': {
         label: '简体中文',
-        htmlLang: 'zh-Hans',
+        htmlLang: 'zh-cn',
       },
     },
   },

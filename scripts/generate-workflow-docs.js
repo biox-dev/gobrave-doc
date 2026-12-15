@@ -22,12 +22,12 @@ const locales = [
     docsRoot: path.join(projectRoot, 'docs'),
   },
   {
-    locale: 'zh-Hans',
+    locale: 'zh-cn',
     readmeFile: 'README.zh.md',
     docsRoot: path.join(
       projectRoot,
       'i18n',
-      'zh-Hans',
+      'zh-cn',
       'docusaurus-plugin-content-docs',
       'current',
     ),
@@ -258,7 +258,7 @@ function getWorkflowScriptMeta(workflowDir) {
 }
 
 function writeWorkflowIndex(locale, entries) {
-  const isZh = locale.locale === 'zh-Hans';
+  const isZh = locale.locale === 'zh-cn';
   const labels = isZh
     ? {title: '流程仓库', workflow: '流程', description: '说明', empty: '暂无流程'}
     : {title: 'Workflows', workflow: 'Workflow', description: 'Description', empty: 'No workflows yet'};
