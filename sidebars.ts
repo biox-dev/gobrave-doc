@@ -6,6 +6,26 @@ import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
 
 const generatedWorkflowsDir = path.resolve(__dirname, 'docs', 'workflows-gen');
 
+function getFrontmatterValue(file: string, key: string): string | null {
+  const content = fs.readFileSync(file, 'utf8');
+  const frontmatter = content.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!frontmatter) {
+    return null;
+  }
+  const line = frontmatter[1]
+    .split(/\r?\n/)
+    .find((entry) => entry.trim().startsWith(`${key}:`));
+  if (!line) {
+    return null;
+  }
+  return line
+    .slice(line.indexOf(':') + 1)
+    .trim()
+    .replace(/^"(.*)"$/, '$1')
+    .replace(/\\"/g, '"')
+    .replace(/\\\\/g, '\\');
+}
+
 function getWorkflowDocItems() {
   if (!fs.existsSync(generatedWorkflowsDir)) {
     return [];
@@ -15,10 +35,44 @@ function getWorkflowDocItems() {
     .readdirSync(generatedWorkflowsDir)
     .filter((file) => file.endsWith('.mdx'))
     .sort()
-    .map((file) => ({
-      type: 'doc' as const,
-      id: `workflows-gen/${file.replace(/\.mdx$/, '')}`,
-    }));
+    .map((file) => {
+      const id = file.replace(/\.mdx$/, '');
+      const docPath = path.join(generatedWorkflowsDir, file);
+      const label =
+        getFrontmatterValue(docPath, 'sidebar_label') ||
+        getFrontmatterValue(docPath, 'title') ||
+        id;
+      const scriptDir = path.join(generatedWorkflowsDir, id);
+      const scriptItems = fs.existsSync(scriptDir)
+        ? fs
+            .readdirSync(scriptDir)
+            .filter((scriptFile) => scriptFile.endsWith('.mdx'))
+            .sort()
+            .map((scriptFile) => ({
+              type: 'doc' as const,
+              id: `workflows-gen/${id}/${scriptFile.replace(/\.mdx$/, '')}`,
+            }))
+        : [];
+
+      if (scriptItems.length === 0) {
+        return {
+          type: 'doc' as const,
+          id: `workflows-gen/${id}`,
+        };
+      }
+
+      return {
+        type: 'category' as const,
+        label,
+        link: {
+          type: 'doc' as const,
+          id: `workflows-gen/${id}`,
+        },
+        collapsible: true,
+        collapsed: false,
+        items: scriptItems,
+      };
+    });
 }
 
 /**

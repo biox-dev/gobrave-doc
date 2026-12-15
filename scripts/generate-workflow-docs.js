@@ -6,6 +6,82 @@ const path = require('node:path');
 const projectRoot = path.resolve(__dirname, '..');
 const workflowsRoot = path.join(projectRoot, 'docs', 'workflows');
 const generatedRoot = path.join(projectRoot, 'docs', 'workflows-gen');
+const generatedScriptsRoot = path.join(projectRoot, 'src', 'generated-scripts');
+
+function escapePlainMdx(text) {
+  return text
+    .replace(/<(https?:\/\/[^>\s]+)>/g, (match, url) => `\u0000${url}\u0001`)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/\{/g, '&#123;')
+    .replace(/\}/g, '&#125;')
+    .replace(/\u0000([^\u0001]+)\u0001/g, '<$1>');
+}
+
+function findClosingBackticks(text, from, count) {
+  const ticks = '`'.repeat(count);
+  let index = text.indexOf(ticks, from);
+  while (index !== -1) {
+    const before = text[index - 1];
+    const after = text[index + count];
+    if (before !== '`' && after !== '`') {
+      return index;
+    }
+    index = text.indexOf(ticks, index + 1);
+  }
+  return -1;
+}
+
+function sanitizeMdxLine(line) {
+  let result = '';
+  let plain = '';
+  let i = 0;
+  while (i < line.length) {
+    if (line[i] === '`') {
+      let j = i;
+      while (j < line.length && line[j] === '`') {
+        j++;
+      }
+      const count = j - i;
+      const close = findClosingBackticks(line, j, count);
+      if (close !== -1) {
+        result += escapePlainMdx(plain);
+        plain = '';
+        result += line.slice(i, close + count);
+        i = close + count;
+        continue;
+      }
+    }
+    plain += line[i];
+    i++;
+  }
+  return result + escapePlainMdx(plain);
+}
+
+// Script READMEs are plain GitHub markdown and may contain characters (e.g.
+// "<1%", "{...}") that MDX treats as JSX. Write an MDX-safe copy so the docs
+// can import and render them.
+function sanitizeMarkdownForMdx(markdown) {
+  const output = [];
+  let fence = null;
+  for (const line of markdown.split(/\r?\n/)) {
+    const fenceMatch = line.match(/^\s*(```+|~~~+)/);
+    if (fenceMatch) {
+      const marker = fenceMatch[1];
+      if (fence) {
+        if (marker[0] === fence[0] && marker.length >= fence.length) {
+          fence = null;
+        }
+      } else {
+        fence = marker;
+      }
+      output.push(line);
+      continue;
+    }
+    output.push(fence ? line : sanitizeMdxLine(line));
+  }
+  return output.join('\n');
+}
 
 function getFirstHeading(markdown) {
   let inFence = false;
@@ -27,6 +103,14 @@ function getFirstHeading(markdown) {
 
 function escapeYamlValue(value) {
   return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+function getSidebarLabel(heading, fallback) {
+  if (!heading) {
+    return fallback;
+  }
+  const short = heading.split('：')[0].trim();
+  return short || heading;
 }
 
 function parseGitSubmodules() {
@@ -66,13 +150,24 @@ function generate() {
     .sort();
 
   const expectedFiles = new Set(workflowIds.map((id) => `${id}.mdx`));
-  for (const existing of fs.readdirSync(generatedRoot)) {
-    if (existing.endsWith('.mdx') && !expectedFiles.has(existing)) {
-      fs.rmSync(path.join(generatedRoot, existing), {force: true});
+  for (const existing of fs.readdirSync(generatedRoot, {withFileTypes: true})) {
+    if (existing.isDirectory()) {
+      if (!workflowIds.includes(existing.name)) {
+        fs.rmSync(path.join(generatedRoot, existing.name), {
+          recursive: true,
+          force: true,
+        });
+      }
+      continue;
+    }
+    if (existing.name.endsWith('.mdx') && !expectedFiles.has(existing.name)) {
+      fs.rmSync(path.join(generatedRoot, existing.name), {force: true});
     }
   }
 
   const submodules = parseGitSubmodules();
+
+  fs.rmSync(generatedScriptsRoot, {recursive: true, force: true});
 
   for (const id of workflowIds) {
     const workflowDir = path.join(workflowsRoot, id);
@@ -93,6 +188,55 @@ function generate() {
         `import ReadmeZh from '@site/docs/workflows/${id}/README.zh.md';`,
       );
     }
+
+    // Collect README.md files of every script under script/<scriptId>/.
+    const scriptRoot = path.join(workflowDir, 'script');
+    const generatedScriptDocDir = path.join(generatedRoot, id);
+    fs.rmSync(generatedScriptDocDir, {recursive: true, force: true});
+    if (fs.existsSync(scriptRoot)) {
+      const scriptIds = fs
+        .readdirSync(scriptRoot, {withFileTypes: true})
+        .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+        .map((entry) => entry.name)
+        .filter((scriptId) =>
+          fs.existsSync(path.join(scriptRoot, scriptId, 'README.md')),
+        )
+        .sort();
+      scriptIds.forEach((scriptId) => {
+        const readmePath = path.join(scriptRoot, scriptId, 'README.md');
+        const readmeContent = fs.readFileSync(readmePath, 'utf8');
+        const scriptTitle = getFirstHeading(readmeContent) || scriptId;
+        const scriptLabel = getSidebarLabel(scriptTitle, scriptId);
+        const generatedScriptDir = path.join(generatedScriptsRoot, id);
+        fs.mkdirSync(generatedScriptDir, {recursive: true});
+        fs.writeFileSync(
+          path.join(generatedScriptDir, `${scriptId}.mdx`),
+          sanitizeMarkdownForMdx(readmeContent),
+          'utf8',
+        );
+
+        // Standalone doc page so the script README shows as a sidebar item
+        // nested under the workflow.
+        fs.mkdirSync(generatedScriptDocDir, {recursive: true});
+        const scriptDoc = `---
+title: "${escapeYamlValue(scriptTitle)}"
+sidebar_label: "${escapeYamlValue(scriptLabel)}"
+hide_title: true
+slug: /workflows/${id}/script/${scriptId}
+---
+
+import ScriptReadme from '@site/src/generated-scripts/${id}/${scriptId}.mdx';
+
+<ScriptReadme />
+`;
+        fs.writeFileSync(
+          path.join(generatedScriptDocDir, `${scriptId}.mdx`),
+          scriptDoc,
+          'utf8',
+        );
+      });
+    }
+
     imports.push(`import WorkflowDoc from '@site/src/components/WorkflowDoc';`);
 
     const githubUrl = submodules
