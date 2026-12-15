@@ -373,18 +373,27 @@ function generate() {
     // Collect README.md files of every script under script/<scriptId>/.
     const scriptRoot = path.join(workflowDir, 'script');
     const generatedScriptDocDir = path.join(generatedRoot, id);
-    const availableScriptIds = new Set();
+    const scriptIds = fs.existsSync(scriptRoot)
+      ? fs
+          .readdirSync(scriptRoot, {withFileTypes: true})
+          .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
+          .map((entry) => entry.name)
+          .filter((scriptId) =>
+            fs.existsSync(path.join(scriptRoot, scriptId, 'README.md')),
+          )
+          .sort()
+      : [];
+
+    const scriptMeta = getWorkflowScriptMeta(workflowDir);
+    for (const scriptId of scriptIds) {
+      if (!scriptMeta[scriptId]) {
+        scriptMeta[scriptId] = {};
+      }
+      scriptMeta[scriptId].href = `/workflows/${id}/script/${scriptId}`;
+    }
+
     fs.rmSync(generatedScriptDocDir, {recursive: true, force: true});
-    if (fs.existsSync(scriptRoot)) {
-      const scriptIds = fs
-        .readdirSync(scriptRoot, {withFileTypes: true})
-        .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
-        .map((entry) => entry.name)
-        .filter((scriptId) =>
-          fs.existsSync(path.join(scriptRoot, scriptId, 'README.md')),
-        )
-        .sort();
-      scriptIds.forEach((scriptId) => availableScriptIds.add(scriptId));
+    if (scriptIds.length > 0) {
       scriptIds.forEach((scriptId) => {
         const readmePath = path.join(scriptRoot, scriptId, 'README.md');
         const readmeContent = fs.readFileSync(readmePath, 'utf8');
@@ -412,8 +421,19 @@ function generate() {
             `import GithubLink from '@site/src/components/GithubLink';`,
           );
         }
+        if (hasDagDefinition) {
+          scriptImports.push(
+            `import dagDefinition from '@site/docs/workflows/${id}/dag_definition.json';`,
+            `import WorkflowDag from '@site/src/components/WorkflowDag';`,
+          );
+        }
         const scriptGithubLink = scriptGithubUrl
           ? `\n<GithubLink url={${JSON.stringify(scriptGithubUrl)}} />\n`
+          : '';
+        const scriptDag = hasDagDefinition
+          ? `\n<WorkflowDag dag={dagDefinition} scripts={${JSON.stringify(
+              scriptMeta,
+            )}} activeScriptId=${JSON.stringify(scriptId)} />\n`
           : '';
         const scriptDoc = `---
 title: "${escapeYamlValue(scriptTitle)}"
@@ -423,7 +443,7 @@ slug: /workflows/${id}/script/${scriptId}
 ---
 
 ${scriptImports.join('\n')}
-${scriptGithubLink}
+${scriptDag}${scriptGithubLink}
 <ScriptReadme />
 `;
         fs.writeFileSync(
@@ -439,13 +459,6 @@ ${scriptGithubLink}
     const dagProps = [];
     if (hasDagDefinition) {
       dagProps.push('dag={dagDefinition}');
-      const scriptMeta = getWorkflowScriptMeta(workflowDir);
-      for (const scriptId of availableScriptIds) {
-        if (!scriptMeta[scriptId]) {
-          scriptMeta[scriptId] = {};
-        }
-        scriptMeta[scriptId].href = `/workflows/${id}/script/${scriptId}`;
-      }
       if (Object.keys(scriptMeta).length > 0) {
         dagProps.push(`scripts={${JSON.stringify(scriptMeta)}}`);
       }

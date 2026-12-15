@@ -70,6 +70,8 @@ export interface WorkflowScriptMeta {
 interface WorkflowDagProps {
   dag?: WorkflowDagDefinition | null;
   scripts?: Record<string, WorkflowScriptMeta>;
+  /** Highlight the node matching this script id (used on script doc pages). */
+  activeScriptId?: string;
   height?: number | string;
   title?: string;
 }
@@ -200,6 +202,7 @@ function addHandle(
 function buildFlowGraph(
   dag: WorkflowDagDefinition | undefined,
   scripts: Record<string, WorkflowScriptMeta> | undefined,
+  activeScriptId?: string,
 ) {
   const rawNodes = Array.isArray(dag?.nodes) ? dag.nodes : [];
   const rawEdges = Array.isArray(dag?.edges) ? dag.edges : [];
@@ -274,6 +277,10 @@ function buildFlowGraph(
     const link = node.script_id
       ? scripts?.[String(node.script_id)]?.href
       : undefined;
+    const active =
+      !!activeScriptId
+      && !!node.script_id
+      && String(node.script_id) === String(activeScriptId);
 
     const position = {
       x:
@@ -300,6 +307,7 @@ function buildFlowGraph(
         inputs,
         outputs,
         link,
+        active,
       },
     };
   });
@@ -334,7 +342,9 @@ const WorkflowDagNode = memo(({data}: any) => {
 
   const card = (
     <div
-      className={`workflow-dag-node-card${data.link ? ' is-clickable' : ''}`}
+      className={`workflow-dag-node-card${data.link ? ' is-clickable' : ''}${
+        data.active ? ' is-active' : ''
+      }`}
       style={{
         background: 'var(--ifm-card-background-color)',
         color: 'var(--ifm-font-color-base)',
@@ -343,8 +353,14 @@ const WorkflowDagNode = memo(({data}: any) => {
         minWidth: NODE_MIN_WIDTH,
         maxWidth: 300,
         position: 'relative',
-        border: '1px solid var(--ifm-color-emphasis-300)',
-        boxShadow: `0 1px 3px rgba(0, 0, 0, 0.08), inset 3px 0 0 0 ${accentColor}`,
+        border: `1px solid ${
+          data.active
+            ? 'var(--ifm-color-primary)'
+            : 'var(--ifm-color-emphasis-300)'
+        }`,
+        boxShadow: data.active
+          ? `0 0 0 2px var(--ifm-color-primary), inset 3px 0 0 0 ${accentColor}`
+          : `0 1px 3px rgba(0, 0, 0, 0.08), inset 3px 0 0 0 ${accentColor}`,
       }}
     >
       <div
@@ -571,12 +587,13 @@ const nodeTypes = {workflowDag: WorkflowDagNode} as any;
 function WorkflowDagInner({
   dag,
   scripts,
+  activeScriptId,
   height = 'clamp(300px, 46vh, 520px)',
   title = '工作流 DAG',
 }: WorkflowDagProps) {
   const {nodes, edges} = useMemo(
-    () => buildFlowGraph(dag || undefined, scripts),
-    [dag, scripts],
+    () => buildFlowGraph(dag || undefined, scripts, activeScriptId),
+    [dag, scripts, activeScriptId],
   );
 
   if (nodes.length === 0) {
