@@ -189,6 +189,31 @@ function getWorkflowDescription(workflowDir, fallbackMarkdown) {
   return getFirstParagraph(fallbackMarkdown);
 }
 
+function getWorkflowScriptMeta(workflowDir) {
+  const workflowJsonPath = path.join(workflowDir, 'workflow.json');
+  if (!fs.existsSync(workflowJsonPath)) {
+    return {};
+  }
+  try {
+    const data = JSON.parse(fs.readFileSync(workflowJsonPath, 'utf8'));
+    const scripts = Array.isArray(data?.scripts) ? data.scripts : [];
+    const meta = {};
+    for (const script of scripts) {
+      const componentId = script?.component_id;
+      if (!componentId) {
+        continue;
+      }
+      meta[componentId] = {
+        name: script.name || '',
+        script_type: script.script_type || '',
+      };
+    }
+    return meta;
+  } catch {
+    return {};
+  }
+}
+
 function writeWorkflowIndex(entries) {
   const rows = entries.length > 0
     ? entries
@@ -332,6 +357,13 @@ function generate() {
         `import ReadmeZh from '@site/docs/workflows/${id}/README.zh.md';`,
       );
     }
+    const dagDefinitionPath = path.join(workflowDir, 'dag_definition.json');
+    const hasDagDefinition = fs.existsSync(dagDefinitionPath);
+    if (hasDagDefinition) {
+      imports.push(
+        `import dagDefinition from '@site/docs/workflows/${id}/dag_definition.json';`,
+      );
+    }
 
     const githubUrl = submodules
       .get(`docs/workflows/${id}`)
@@ -402,9 +434,20 @@ ${scriptGithubLink}
 
     imports.push(`import WorkflowDoc from '@site/src/components/WorkflowDoc';`);
 
+    const dagProps = [];
+    if (hasDagDefinition) {
+      dagProps.push('dag={dagDefinition}');
+      const scriptMeta = getWorkflowScriptMeta(workflowDir);
+      if (Object.keys(scriptMeta).length > 0) {
+        dagProps.push(`scripts={${JSON.stringify(scriptMeta)}}`);
+      }
+    }
+
     const usage = `<WorkflowDoc en={ReadmeEn}${
       zhExists ? ' zh={ReadmeZh}' : ''
-    }${githubUrl ? ` githubUrl={${JSON.stringify(githubUrl)}}` : ''} />`;
+    }${githubUrl ? ` githubUrl={${JSON.stringify(githubUrl)}}` : ''}${
+      dagProps.length > 0 ? ` ${dagProps.join(' ')}` : ''
+    } />`;
 
     const mdx = `---
 title: "${escapeYamlValue(title)}"

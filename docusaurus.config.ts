@@ -65,18 +65,18 @@ const config: Config = {
           position: 'left',
           label: '快速开始',
         },
-        {
+         {
+          type: 'docSidebar',
+          sidebarId: 'workflowsSidebar',
+          position: 'left',
+          label: '流程仓库',
+        },{
           type: 'docSidebar',
           sidebarId: 'scriptsSidebar',
           position: 'left',
           label: '脚本仓库',
         },
-        {
-          type: 'docSidebar',
-          sidebarId: 'workflowsSidebar',
-          position: 'left',
-          label: '流程仓库',
-        },
+       
         {
           type: 'custom-languageToggle',
           position: 'right',
