@@ -4,6 +4,9 @@
   "private": true,
   "scripts": {
     "docusaurus": "docusaurus",
+    "generate:workflows": "node scripts/generate-workflow-docs.js",
+    "prestart": "node scripts/generate-workflow-docs.js",
+    "prebuild": "node scripts/generate-workflow-docs.js",
     "start": "docusaurus start",
     "build": "docusaurus build",
     "swizzle": "docusaurus swizzle",

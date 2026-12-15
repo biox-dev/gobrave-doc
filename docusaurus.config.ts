@@ -27,22 +27,6 @@ const config: Config = {
 
   onBrokenLinks: 'throw',
 
-  // Chinese is the default locale; English is available via the navbar switcher.
-  i18n: {
-    defaultLocale: 'zh-Hans',
-    locales: ['zh-Hans', 'en'],
-    localeConfigs: {
-      'zh-Hans': {
-        label: '简体中文',
-        htmlLang: 'zh-Hans',
-      },
-      en: {
-        label: 'English',
-        htmlLang: 'en',
-      },
-    },
-  },
-
   presets: [
     [
       'classic',
@@ -50,6 +34,9 @@ const config: Config = {
         docs: {
           sidebarPath: './sidebars.ts',
           routeBasePath: '/',
+          // Workflow submodules are rendered by the generator script instead
+          // of being treated as plain docs.
+          exclude: ['workflows/*/**'],
         },
         blog: false,
         theme: {
@@ -91,7 +78,7 @@ const config: Config = {
           label: '流程仓库',
         },
         {
-          type: 'localeDropdown',
+          type: 'custom-languageToggle',
           position: 'right',
         },
       ],

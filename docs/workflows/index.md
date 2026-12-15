@@ -21,9 +21,12 @@ sidebar_position: 1
 workflows/
   <流程分类>/
     <流程名称>/
-      README.md      # 流程说明、结构图与使用示例
+      README.md      # 流程说明、结构图与使用示例（英文）
+      README.zh.md   # 可选，中文说明；缺失时回退到 README.md
       ...            # 流程定义及配置文件
 ```
+
+约定：`README.md` 为英文文档，中文界面优先展示 `README.zh.md`，不存在时回退展示 `README.md`。
 
 ## 待补充
 
