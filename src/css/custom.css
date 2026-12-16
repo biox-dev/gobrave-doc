@@ -262,6 +262,56 @@
   color: #fff;
 }
 
+.script-doc-image {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1.5rem;
+  padding: 0.55rem 1rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+  background-color: var(--ifm-background-surface-color);
+  font-size: 0.88rem;
+}
+
+.script-doc-toolbar + .script-doc-image {
+  margin-top: -0.75rem;
+}
+
+.script-doc-image-label {
+  flex-shrink: 0;
+  color: var(--ifm-color-emphasis-600);
+  font-weight: 600;
+}
+
+.script-doc-image-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.15rem 0.45rem;
+  border: none;
+  border-radius: 4px;
+  background-color: var(--ifm-color-emphasis-100);
+  color: var(--ifm-font-color-base);
+  font-size: 0.82rem;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.script-doc-image-copy {
+  flex-shrink: 0;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+  background-color: var(--ifm-color-emphasis-100);
+  color: var(--ifm-font-color-base);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.script-doc-image-copy:hover {
+  background-color: var(--ifm-color-emphasis-200);
+}
+
 .form-preview-button:focus-visible {
   outline: 2px solid var(--ifm-color-primary-lightest);
   outline-offset: 2px;

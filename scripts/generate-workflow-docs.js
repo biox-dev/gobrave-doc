@@ -250,6 +250,33 @@ function getScriptDescription(scriptDir, fallbackMarkdown) {
   return getFirstParagraph(fallbackMarkdown);
 }
 
+/** Resolve the container image name (image_name) declared in script.json. */
+function getScriptImageName(scriptDir) {
+  const scriptJsonPath = path.join(scriptDir, 'script.json');
+  if (!fs.existsSync(scriptJsonPath)) {
+    return null;
+  }
+  try {
+    const data = JSON.parse(fs.readFileSync(scriptJsonPath, 'utf8'));
+    const templateId = data?.script?.container_template_id;
+    const definitions = Array.isArray(data?.container_template_definitions)
+      ? data.container_template_definitions
+      : [];
+    const matched =
+      definitions.find(
+        (item) =>
+          String(item?.id ?? item?.spec_id ?? '') === String(templateId ?? ''),
+      ) || definitions[0];
+    const imageName = matched?.image_name;
+    if (typeof imageName === 'string' && imageName.trim()) {
+      return imageName.trim();
+    }
+  } catch {
+    // Ignore invalid script.json.
+  }
+  return null;
+}
+
 function getWorkflowScriptMeta(workflowDir) {
   const workflowJsonPath = path.join(workflowDir, 'workflow.json');
   if (!fs.existsSync(workflowJsonPath)) {
@@ -429,6 +456,8 @@ function generate() {
           fs.rmSync(path.join(locale.generatedRoot, existing.name), {
             recursive: true,
             force: true,
+            maxRetries: 5,
+            retryDelay: 100,
           });
         }
         continue;
@@ -446,7 +475,12 @@ function generate() {
 
   const submodules = parseGitSubmodules();
 
-  fs.rmSync(generatedScriptsRoot, {recursive: true, force: true});
+  fs.rmSync(generatedScriptsRoot, {
+    recursive: true,
+    force: true,
+    maxRetries: 5,
+    retryDelay: 100,
+  });
 
   const workflowIndexEntries = new Map(
     locales.map((locale) => [locale.locale, []]),
@@ -506,7 +540,12 @@ function generate() {
       imports.push(`import WorkflowDoc from '@site/src/components/WorkflowDoc';`);
 
       const scriptDocDir = path.join(locale.generatedRoot, id);
-      fs.rmSync(scriptDocDir, {recursive: true, force: true});
+      fs.rmSync(scriptDocDir, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 100,
+      });
 
       const localeScriptIds = scriptIds.filter((scriptId) =>
         getLocaleReadmePath(path.join(scriptRoot, scriptId), locale),
@@ -543,6 +582,9 @@ function generate() {
           'io_schema.json',
         );
         const hasScriptIOSchema = fs.existsSync(scriptIOSchemaPath);
+        const scriptImageName = getScriptImageName(
+          path.join(scriptRoot, scriptId),
+        );
         const scriptImports = [
           `import ScriptReadme from '@site/src/generated-scripts/${locale.locale}/${id}/${scriptId}.mdx';`,
           `import ScriptDoc from '@site/src/components/ScriptDoc';`,
@@ -561,6 +603,11 @@ function generate() {
         if (scriptGithubUrl) {
           scriptDocProps.push(
             `githubUrl={${JSON.stringify(scriptGithubUrl)}}`,
+          );
+        }
+        if (scriptImageName) {
+          scriptDocProps.push(
+            `containerImage={${JSON.stringify(scriptImageName)}}`,
           );
         }
         if (hasScriptIOSchema) {
@@ -653,6 +700,8 @@ function generateScripts(submodules) {
         fs.rmSync(path.join(locale.generatedScriptsDocsRoot, existing.name), {
           recursive: true,
           force: true,
+          maxRetries: 5,
+          retryDelay: 100,
         });
         continue;
       }
@@ -699,6 +748,7 @@ function generateScripts(submodules) {
 
       const ioSchemaPath = path.join(scriptDir, 'io_schema.json');
       const hasIOSchema = fs.existsSync(ioSchemaPath);
+      const imageName = getScriptImageName(scriptDir);
       const imports = [
         `import ScriptReadme from '@site/src/generated-scripts/${locale.locale}/scripts/${id}.mdx';`,
         `import ScriptDoc from '@site/src/components/ScriptDoc';`,
@@ -710,7 +760,11 @@ function generateScripts(submodules) {
       }
       const usage = `<ScriptDoc readme={ScriptReadme}${
         githubUrl ? ` githubUrl={${JSON.stringify(githubUrl)}}` : ''
-      }${hasIOSchema ? ' ioSchema={ioSchema}' : ''} />`;
+      }${hasIOSchema ? ' ioSchema={ioSchema}' : ''}${
+        imageName
+          ? ` containerImage={${JSON.stringify(imageName)}}`
+          : ''
+      } />`;
       const mdx = `---
 title: "${escapeYamlValue(title)}"
 sidebar_label: "${escapeYamlValue(sidebarLabel)}"

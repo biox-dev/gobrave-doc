@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import GithubLink from '@site/src/components/GithubLink';
 import FormPreviewButton, {
   type IOSchema,
@@ -15,6 +15,8 @@ interface ScriptDocProps {
   githubUrl?: string;
   /** Optional io_schema.json used to preview the script form */
   ioSchema?: IOSchema | null;
+  /** Container image name (image_name from script.json) */
+  containerImage?: string;
   /** Optional workflow DAG definition (workflow script pages) */
   dag?: WorkflowDagDefinition;
   /** Optional script metadata used to label DAG nodes */
@@ -27,11 +29,34 @@ export default function ScriptDoc({
   readme: Readme,
   githubUrl,
   ioSchema,
+  containerImage,
   dag,
   scripts,
   activeScriptId,
 }: ScriptDocProps) {
   const hasPreview = Boolean(ioSchema);
+  const [copiedImage, setCopiedImage] = useState(false);
+
+  const copyImage = async () => {
+    if (!containerImage) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(containerImage);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = containerImage;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+    setCopiedImage(true);
+    window.setTimeout(() => setCopiedImage(false), 2000);
+  };
+
   return (
     <div className="markdown script-readme">
       {dag && dag.nodes && dag.nodes.length > 0 ? (
@@ -45,6 +70,22 @@ export default function ScriptDoc({
         <div className="script-doc-toolbar">
           {githubUrl ? <GithubLink url={githubUrl} /> : null}
           {hasPreview ? <FormPreviewButton schema={ioSchema} /> : null}
+        </div>
+      ) : null}
+      {containerImage ? (
+        <div className="script-doc-image">
+          <span className="script-doc-image-label">容器镜像</span>
+          <code className="script-doc-image-value" title={containerImage}>
+            {containerImage}
+          </code>
+          <button
+            type="button"
+            className="script-doc-image-copy"
+            onClick={copyImage}
+            title={containerImage}
+          >
+            {copiedImage ? '已复制' : '复制'}
+          </button>
         </div>
       ) : null}
       <Readme />
