@@ -223,19 +223,92 @@
   font-size: 0.85rem;
 }
 
-/* Script doc toolbar (GitHub link + form preview) */
+/* Script doc toolbar (GitHub link + action buttons on their own row) */
 .script-doc-toolbar {
   display: flex;
+  flex-direction: column;
   align-items: stretch;
   gap: 0.75rem;
   margin-bottom: 1.5rem;
-  flex-wrap: nowrap;
 }
 
 .script-doc-toolbar .workflow-github-link {
-  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
   margin-bottom: 0;
+}
+
+.script-doc-actions {
+  display: flex;
+  align-items: stretch;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.script-doc-actions .form-preview-button,
+.script-doc-actions .script-doc-action-button {
+  flex: 1 1 auto;
+}
+
+.script-doc-action-button {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: var(--ifm-global-radius);
+  background-color: var(--ifm-background-surface-color);
+  color: var(--ifm-font-color-base);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.script-doc-action-button:hover {
+  border-color: var(--ifm-color-primary);
+  color: var(--ifm-color-primary);
+}
+
+.script-doc-action-button:focus-visible {
+  outline: 2px solid var(--ifm-color-primary-lightest);
+  outline-offset: 2px;
+}
+
+/* Script source modal */
+.script-source-modal {
+  width: min(960px, 100%);
+}
+
+.script-source-body {
+  min-height: 0;
+  padding: 1rem 1.25rem;
+  overflow: auto;
+  background-color: var(--ifm-background-surface-color);
+}
+
+.script-source-code {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: var(--ifm-global-radius);
+  background-color: var(--ifm-code-background);
+  color: var(--ifm-font-color-base);
+  font-size: 0.82rem;
+  line-height: 1.6;
+  overflow: auto;
+  tab-size: 2;
+}
+
+.script-source-code code {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  white-space: pre;
 }
 
 .form-preview-button {
@@ -275,7 +348,7 @@
 }
 
 .script-doc-toolbar + .script-doc-image {
-  margin-top: -0.75rem;
+  margin-top: -0.5rem;
 }
 
 .script-doc-image-label {
@@ -840,7 +913,7 @@
     padding-left: 0.5rem;
   }
 
-  .script-doc-toolbar .workflow-github-link {
-    flex-basis: 100%;
+  .script-doc-actions {
+    flex-direction: column;
   }
 }

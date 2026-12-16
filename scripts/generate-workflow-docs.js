@@ -277,6 +277,109 @@ function getScriptImageName(scriptDir) {
   return null;
 }
 
+const SCRIPT_TYPE_EXTENSIONS = {
+  r: ['R', 'r'],
+  python: ['py'],
+  py: ['py'],
+  shell: ['sh', 'bash'],
+  bash: ['sh', 'bash'],
+  sh: ['sh', 'bash'],
+};
+
+const SCRIPT_EXT_LANGUAGES = {
+  r: 'r',
+  py: 'python',
+  sh: 'bash',
+  bash: 'bash',
+};
+
+function getScriptType(scriptDir) {
+  const scriptJsonPath = path.join(scriptDir, 'script.json');
+  if (!fs.existsSync(scriptJsonPath)) {
+    return null;
+  }
+  try {
+    const data = JSON.parse(fs.readFileSync(scriptJsonPath, 'utf8'));
+    const type = data?.script?.script_type ?? data?.script_type;
+    return typeof type === 'string' && type.trim() ? type.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Locate the main script file (main.R / main.py / main.sh) in a script
+ * directory. Prefers the main.<ext> name derived from script_type in
+ * script.json, then falls back to scanning the directory.
+ */
+function getScriptSource(scriptDir) {
+  if (!fs.existsSync(scriptDir)) {
+    return null;
+  }
+
+  const candidates = [];
+  const scriptType = getScriptType(scriptDir);
+  if (scriptType) {
+    const key = scriptType.toLowerCase();
+    const extensions = SCRIPT_TYPE_EXTENSIONS[key] || [key];
+    for (const ext of extensions) {
+      candidates.push(`main.${ext}`);
+    }
+  }
+
+  let entries = [];
+  try {
+    entries = fs
+      .readdirSync(scriptDir, {withFileTypes: true})
+      .filter((entry) => entry.isFile() && !entry.name.startsWith('.'))
+      .map((entry) => entry.name);
+  } catch {
+    entries = [];
+  }
+
+  for (const name of entries) {
+    if (/^main\.[^.]+$/i.test(name)) {
+      candidates.push(name);
+    }
+  }
+  const scriptFiles = entries.filter((name) =>
+    Object.prototype.hasOwnProperty.call(
+      SCRIPT_EXT_LANGUAGES,
+      path.extname(name).slice(1).toLowerCase(),
+    ),
+  );
+  if (scriptFiles.length === 1) {
+    candidates.push(scriptFiles[0]);
+  }
+
+  const seen = new Set();
+  for (const name of candidates) {
+    if (seen.has(name)) {
+      continue;
+    }
+    seen.add(name);
+    const ext = path.extname(name).slice(1).toLowerCase();
+    const language = SCRIPT_EXT_LANGUAGES[ext];
+    if (!language) {
+      continue;
+    }
+    const filePath = path.join(scriptDir, name);
+    if (!fs.existsSync(filePath)) {
+      continue;
+    }
+    try {
+      return {
+        filename: name,
+        language,
+        content: fs.readFileSync(filePath, 'utf8'),
+      };
+    } catch {
+      // Ignore unreadable script files.
+    }
+  }
+  return null;
+}
+
 function getWorkflowScriptMeta(workflowDir) {
   const workflowJsonPath = path.join(workflowDir, 'workflow.json');
   if (!fs.existsSync(workflowJsonPath)) {
@@ -585,6 +688,14 @@ function generate() {
         const scriptImageName = getScriptImageName(
           path.join(scriptRoot, scriptId),
         );
+        const scriptSource = getScriptSource(path.join(scriptRoot, scriptId));
+        if (scriptSource) {
+          fs.writeFileSync(
+            path.join(generatedScriptDir, `${scriptId}.script.json`),
+            JSON.stringify(scriptSource),
+            'utf8',
+          );
+        }
         const scriptImports = [
           `import ScriptReadme from '@site/src/generated-scripts/${locale.locale}/${id}/${scriptId}.mdx';`,
           `import ScriptDoc from '@site/src/components/ScriptDoc';`,
@@ -597,6 +708,11 @@ function generate() {
         if (hasScriptIOSchema) {
           scriptImports.push(
             `import ioSchema from '@site/docs/workflows/${id}/script/${scriptId}/io_schema.json';`,
+          );
+        }
+        if (scriptSource) {
+          scriptImports.push(
+            `import scriptSource from '@site/src/generated-scripts/${locale.locale}/${id}/${scriptId}.script.json';`,
           );
         }
         const scriptDocProps = ['readme={ScriptReadme}'];
@@ -612,6 +728,9 @@ function generate() {
         }
         if (hasScriptIOSchema) {
           scriptDocProps.push('ioSchema={ioSchema}');
+        }
+        if (scriptSource) {
+          scriptDocProps.push('scriptSource={scriptSource}');
         }
         if (hasDagDefinition) {
           scriptDocProps.push(
@@ -749,6 +868,7 @@ function generateScripts(submodules) {
       const ioSchemaPath = path.join(scriptDir, 'io_schema.json');
       const hasIOSchema = fs.existsSync(ioSchemaPath);
       const imageName = getScriptImageName(scriptDir);
+      const scriptSource = getScriptSource(scriptDir);
       const imports = [
         `import ScriptReadme from '@site/src/generated-scripts/${locale.locale}/scripts/${id}.mdx';`,
         `import ScriptDoc from '@site/src/components/ScriptDoc';`,
@@ -758,13 +878,23 @@ function generateScripts(submodules) {
           `import ioSchema from '@site/docs/scripts/${id}/io_schema.json';`,
         );
       }
+      if (scriptSource) {
+        fs.writeFileSync(
+          path.join(sanitizedDir, `${id}.script.json`),
+          JSON.stringify(scriptSource),
+          'utf8',
+        );
+        imports.push(
+          `import scriptSource from '@site/src/generated-scripts/${locale.locale}/scripts/${id}.script.json';`,
+        );
+      }
       const usage = `<ScriptDoc readme={ScriptReadme}${
         githubUrl ? ` githubUrl={${JSON.stringify(githubUrl)}}` : ''
       }${hasIOSchema ? ' ioSchema={ioSchema}' : ''}${
         imageName
           ? ` containerImage={${JSON.stringify(imageName)}}`
           : ''
-      } />`;
+      }${scriptSource ? ' scriptSource={scriptSource}' : ''} />`;
       const mdx = `---
 title: "${escapeYamlValue(title)}"
 sidebar_label: "${escapeYamlValue(sidebarLabel)}"
