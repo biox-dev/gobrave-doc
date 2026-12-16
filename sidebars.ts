@@ -4,8 +4,13 @@ import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
+// `docusaurus start` sets DOCUSAURUS_CURRENT_LOCALE to the CLI locale value,
+// which can be the literal string "undefined" when --locale is not passed.
+const rawLocale = process.env.DOCUSAURUS_CURRENT_LOCALE;
 const currentLocale =
-  process.env.DOCUSAURUS_CURRENT_LOCALE || 'en';
+  !rawLocale || rawLocale === 'undefined' || rawLocale === 'en'
+    ? 'en'
+    : rawLocale;
 const generatedWorkflowsDir =
   currentLocale === 'en'
     ? path.resolve(__dirname, 'docs', 'workflows-gen')
