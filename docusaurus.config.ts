@@ -75,6 +75,7 @@ const config: Config = {
       logo: {
         alt: 'gobrave',
         src: 'img/logo.svg',
+        srcDark: 'img/logo-dark.svg',
         width: 128,
         height: 32,
       },
