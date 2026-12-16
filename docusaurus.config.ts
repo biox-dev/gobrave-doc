@@ -51,9 +51,9 @@ const config: Config = {
         docs: {
           sidebarPath: './sidebars.ts',
           routeBasePath: '/',
-          // Workflow submodules are rendered by the generator script instead
-          // of being treated as plain docs.
-          exclude: ['workflows/*/**'],
+          // Workflow/script submodules are rendered by the generator script
+          // instead of being treated as plain docs.
+          exclude: ['workflows/*/**', 'scripts/*/**'],
         },
         blog: false,
         theme: {

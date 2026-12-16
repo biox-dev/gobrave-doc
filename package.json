@@ -5,6 +5,7 @@
   "scripts": {
     "docusaurus": "docusaurus",
     "add:workflow": "bash scripts/add-workflow-submodule.sh",
+    "add:script": "bash scripts/add-script-submodule.sh",
     "generate:workflows": "node scripts/generate-workflow-docs.js",
     "prestart": "node scripts/generate-workflow-docs.js",
     "prebuild": "node scripts/generate-workflow-docs.js",

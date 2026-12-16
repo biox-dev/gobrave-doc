@@ -12,6 +12,10 @@ docs/workflows-gen/
 docs/workflows/index.md
 i18n/*/docusaurus-plugin-content-docs/current/workflows-gen/
 i18n/*/docusaurus-plugin-content-docs/current/workflows/index.md
+docs/scripts-gen/
+docs/scripts/index.md
+i18n/*/docusaurus-plugin-content-docs/current/scripts-gen/
+i18n/*/docusaurus-plugin-content-docs/current/scripts/index.md
 src/generated-scripts/
 
 # Misc
