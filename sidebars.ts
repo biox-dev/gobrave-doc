@@ -4,7 +4,19 @@ import type {SidebarsConfig} from '@docusaurus/plugin-content-docs';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
-const generatedWorkflowsDir = path.resolve(__dirname, 'docs', 'workflows-gen');
+const currentLocale =
+  process.env.DOCUSAURUS_CURRENT_LOCALE || 'en';
+const generatedWorkflowsDir =
+  currentLocale === 'en'
+    ? path.resolve(__dirname, 'docs', 'workflows-gen')
+    : path.resolve(
+        __dirname,
+        'i18n',
+        currentLocale,
+        'docusaurus-plugin-content-docs',
+        'current',
+        'workflows-gen',
+      );
 
 function getFrontmatterValue(file: string, key: string): string | null {
   const content = fs.readFileSync(file, 'utf8');
