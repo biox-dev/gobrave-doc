@@ -1,9 +1,12 @@
 [submodule "docs/workflows/genome-qc-annotation-panaroo-iqtree"]
 	path = docs/workflows/genome-qc-annotation-panaroo-iqtree
 	url = https://github.com/biox-dev/genome-qc-annotation-panaroo-iqtree.git
+	branch = main
 [submodule "docs/workflows/prokka-eggnog-workflow"]
 	path = docs/workflows/prokka-eggnog-workflow
 	url = https://github.com/biox-dev/prokka-eggnog-workflow.git
+	branch = main
 [submodule "docs/scripts/vst-heatmap-selected-genes"]
 	path = docs/scripts/vst-heatmap-selected-genes
 	url = https://github.com/biox-dev/vst-heatmap-selected-genes.git
+	branch = main
