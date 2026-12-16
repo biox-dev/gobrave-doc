@@ -537,28 +537,42 @@ function generate() {
         const scriptGithubUrl = githubUrl
           ? `${githubUrl}/tree/${defaultBranch}/script/${scriptId}`
           : undefined;
+        const scriptIOSchemaPath = path.join(
+          scriptRoot,
+          scriptId,
+          'io_schema.json',
+        );
+        const hasScriptIOSchema = fs.existsSync(scriptIOSchemaPath);
         const scriptImports = [
           `import ScriptReadme from '@site/src/generated-scripts/${locale.locale}/${id}/${scriptId}.mdx';`,
+          `import ScriptDoc from '@site/src/components/ScriptDoc';`,
         ];
-        if (scriptGithubUrl) {
-          scriptImports.push(
-            `import GithubLink from '@site/src/components/GithubLink';`,
-          );
-        }
         if (hasDagDefinition) {
           scriptImports.push(
             `import dagDefinition from '@site/docs/workflows/${id}/dag_definition.json';`,
-            `import WorkflowDag from '@site/src/components/WorkflowDag';`,
           );
         }
-        const scriptGithubLink = scriptGithubUrl
-          ? `\n<GithubLink url={${JSON.stringify(scriptGithubUrl)}} />\n`
-          : '';
-        const scriptDag = hasDagDefinition
-          ? `\n<WorkflowDag dag={dagDefinition} scripts={${JSON.stringify(
-              scriptMeta,
-            )}} activeScriptId=${JSON.stringify(scriptId)} />\n`
-          : '';
+        if (hasScriptIOSchema) {
+          scriptImports.push(
+            `import ioSchema from '@site/docs/workflows/${id}/script/${scriptId}/io_schema.json';`,
+          );
+        }
+        const scriptDocProps = ['readme={ScriptReadme}'];
+        if (scriptGithubUrl) {
+          scriptDocProps.push(
+            `githubUrl={${JSON.stringify(scriptGithubUrl)}}`,
+          );
+        }
+        if (hasScriptIOSchema) {
+          scriptDocProps.push('ioSchema={ioSchema}');
+        }
+        if (hasDagDefinition) {
+          scriptDocProps.push(
+            'dag={dagDefinition}',
+            `scripts={${JSON.stringify(scriptMeta)}}`,
+            `activeScriptId=${JSON.stringify(scriptId)}`,
+          );
+        }
         const scriptDoc = `---
 title: "${escapeYamlValue(scriptTitle)}"
 sidebar_label: "${escapeYamlValue(scriptLabel)}"
@@ -567,8 +581,8 @@ slug: /workflows/${id}/script/${scriptId}
 ---
 
 ${scriptImports.join('\n')}
-${scriptDag}${scriptGithubLink}
-<ScriptReadme />
+
+<ScriptDoc ${scriptDocProps.join(' ')} />
 `;
         fs.writeFileSync(
           path.join(scriptDocDir, `${scriptId}.mdx`),
@@ -683,13 +697,20 @@ function generateScripts(submodules) {
         'utf8',
       );
 
+      const ioSchemaPath = path.join(scriptDir, 'io_schema.json');
+      const hasIOSchema = fs.existsSync(ioSchemaPath);
       const imports = [
         `import ScriptReadme from '@site/src/generated-scripts/${locale.locale}/scripts/${id}.mdx';`,
         `import ScriptDoc from '@site/src/components/ScriptDoc';`,
       ];
+      if (hasIOSchema) {
+        imports.push(
+          `import ioSchema from '@site/docs/scripts/${id}/io_schema.json';`,
+        );
+      }
       const usage = `<ScriptDoc readme={ScriptReadme}${
         githubUrl ? ` githubUrl={${JSON.stringify(githubUrl)}}` : ''
-      } />`;
+      }${hasIOSchema ? ' ioSchema={ioSchema}' : ''} />`;
       const mdx = `---
 title: "${escapeYamlValue(title)}"
 sidebar_label: "${escapeYamlValue(sidebarLabel)}"

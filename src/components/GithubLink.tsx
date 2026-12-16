@@ -34,7 +34,7 @@ export default function GithubLink({url, label}: GithubLinkProps) {
 
   return (
     <div className="workflow-github-link">
-      <a href={url} target="_blank" rel="noopener noreferrer">
+      <a href={url} target="_blank" rel="noopener noreferrer" title={url}>
         GitHub: {displayLabel}
       </a>
       <button
