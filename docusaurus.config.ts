@@ -98,6 +98,11 @@ const config: Config = {
           label: 'Scripts',
         },
         {
+          href: 'https://github.com/biox-dev/gobrave',
+          label: 'GitHub',
+          position: 'right',
+        },
+        {
           type: 'localeDropdown',
           position: 'right',
         },
