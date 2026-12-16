@@ -36,6 +36,9 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Update submodules to latest
+        run: git submodule update --remote --recursive
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
