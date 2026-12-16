@@ -39,10 +39,13 @@
   margin-right: 0;
 }
 
+/* 注意：不要在这里覆盖 display，否则会盖过 Docusaurus 的
+   .themedComponent { display: none }，导致亮/暗两套 logo 同时显示、
+   刷新时先后加载而闪动 */
 .navbar__logo img {
-  display: block;
   height: 100%;
   width: auto;
+  vertical-align: middle;
 }
 
 .navbar__title {
