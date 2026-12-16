@@ -10,3 +10,6 @@
 	path = docs/scripts/vst-heatmap-selected-genes
 	url = https://github.com/biox-dev/vst-heatmap-selected-genes.git
 	branch = main
+[submodule "docs/workflows/rnaseq-fastp-bowtie2-featurecounts"]
+	path = docs/workflows/rnaseq-fastp-bowtie2-featurecounts
+	url = https://github.com/biox-dev/rnaseq-fastp-bowtie2-featurecounts.git
