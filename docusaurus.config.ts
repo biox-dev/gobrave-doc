@@ -51,6 +51,10 @@ const config: Config = {
         docs: {
           sidebarPath: './sidebars.ts',
           routeBasePath: '/',
+          // Script ids are UUIDs and may start with digits (e.g. 46904196-...).
+          // Keep doc ids identical to file names instead of stripping the
+          // numeric prefix that Docusaurus treats as an ordering prefix.
+          numberPrefixParser: false,
           // Workflow/script submodules are rendered by the generator script
           // instead of being treated as plain docs.
           exclude: ['workflows/*/**', 'scripts/*/**'],
