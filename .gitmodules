@@ -18,3 +18,4 @@
 [submodule "docs/workflows/muscat-pseudobulk-ds"]
 	path = docs/workflows/muscat-pseudobulk-ds
 	url = https://github.com/biox-dev/muscat-pseudobulk-ds.git
+	branch = main

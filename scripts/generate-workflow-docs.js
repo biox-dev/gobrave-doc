@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
+const {removePath: removePathSafe} = require('./lib/remove-safe');
 
 const projectRoot = path.resolve(__dirname, '..');
 const workflowsRoot = path.join(projectRoot, 'docs', 'workflows');
@@ -79,6 +80,10 @@ function findClosingBackticks(text, from, count) {
 }
 
 function sanitizeMdxLine(line) {
+  // GFM tables split cells on `|` even inside inline code spans, which would
+  // break a span like `<analysis_name>|<geneset>` into stray `<...>` text that
+  // MDX then reads as JSX. Escaping the pipe keeps the span intact.
+  const isTableRow = /^\s*\|/.test(line);
   let result = '';
   let plain = '';
   let i = 0;
@@ -93,7 +98,8 @@ function sanitizeMdxLine(line) {
       if (close !== -1) {
         result += escapePlainMdx(plain);
         plain = '';
-        result += line.slice(i, close + count);
+        const span = line.slice(i, close + count);
+        result += isTableRow ? span.replace(/(?<!\\)\|/g, '\\|') : span;
         i = close + count;
         continue;
       }
@@ -556,12 +562,7 @@ function generate() {
     })) {
       if (existing.isDirectory()) {
         if (!workflowIds.includes(existing.name)) {
-          fs.rmSync(path.join(locale.generatedRoot, existing.name), {
-            recursive: true,
-            force: true,
-            maxRetries: 5,
-            retryDelay: 100,
-          });
+          removePathSafe(path.join(locale.generatedRoot, existing.name));
         }
         continue;
       }
@@ -569,21 +570,23 @@ function generate() {
         existing.name.endsWith('.mdx') &&
         !expectedFiles.has(existing.name)
       ) {
-        fs.rmSync(path.join(locale.generatedRoot, existing.name), {
-          force: true,
-        });
+        removePathSafe(path.join(locale.generatedRoot, existing.name));
       }
     }
   }
 
   const submodules = parseGitSubmodules();
 
-  fs.rmSync(generatedScriptsRoot, {
-    recursive: true,
-    force: true,
-    maxRetries: 5,
-    retryDelay: 100,
-  });
+  // Clear per-locale subdirectories instead of the whole root: keeps the
+  // window small and avoids removing entries that are not generated here.
+  fs.mkdirSync(generatedScriptsRoot, {recursive: true});
+  for (const entry of fs.readdirSync(generatedScriptsRoot, {
+    withFileTypes: true,
+  })) {
+    if (entry.isDirectory() && locales.some((l) => l.locale === entry.name)) {
+      removePathSafe(path.join(generatedScriptsRoot, entry.name));
+    }
+  }
 
   const workflowIndexEntries = new Map(
     locales.map((locale) => [locale.locale, []]),
@@ -643,12 +646,7 @@ function generate() {
       imports.push(`import WorkflowDoc from '@site/src/components/WorkflowDoc';`);
 
       const scriptDocDir = path.join(locale.generatedRoot, id);
-      fs.rmSync(scriptDocDir, {
-        recursive: true,
-        force: true,
-        maxRetries: 5,
-        retryDelay: 100,
-      });
+      removePathSafe(scriptDocDir);
 
       const localeScriptIds = scriptIds.filter((scriptId) =>
         getLocaleReadmePath(path.join(scriptRoot, scriptId), locale),
@@ -816,18 +814,11 @@ function generateScripts(submodules) {
       withFileTypes: true,
     })) {
       if (existing.isDirectory() && !scriptIds.includes(existing.name)) {
-        fs.rmSync(path.join(locale.generatedScriptsDocsRoot, existing.name), {
-          recursive: true,
-          force: true,
-          maxRetries: 5,
-          retryDelay: 100,
-        });
+        removePathSafe(path.join(locale.generatedScriptsDocsRoot, existing.name));
         continue;
       }
       if (existing.name.endsWith('.mdx') && !expectedFiles.has(existing.name)) {
-        fs.rmSync(path.join(locale.generatedScriptsDocsRoot, existing.name), {
-          force: true,
-        });
+        removePathSafe(path.join(locale.generatedScriptsDocsRoot, existing.name));
       }
     }
   }
